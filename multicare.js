@@ -29,5 +29,12 @@ if(form)form.addEventListener('submit',e=>{
  const url='https://wa.me/522211036006?text='+encodeURIComponent(message);
  const feedback=document.getElementById('quote-feedback');
  feedback.replaceChildren(document.createTextNode('Si WhatsApp no se abre, '));const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='abre la conversación aquí';feedback.append(link,document.createTextNode('. Recuerda enviar el mensaje.'));
- record('quote_open');window.open(url,'_blank','noopener,noreferrer');
+ record('quote_open');window.location.assign(url);
 });
+
+// Native details works even when JavaScript is unavailable.
+const menu=document.querySelector('.mobile-menu');
+if(menu){menu.addEventListener('click',e=>{if(e.target.closest('a'))menu.open=false;});document.addEventListener('click',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus();}});}
+const selectService=document.getElementById('q-service');const quoteAlert=document.getElementById('quote-alert');
+if(selectService&&quoteAlert){const sync=()=>{quoteAlert.hidden=!/urgencia/i.test(selectService.value);};selectService.addEventListener('change',sync);sync();}
+const copyButton=document.getElementById('copy-phone');if(copyButton){copyButton.addEventListener('click',async()=>{const output=document.getElementById('copy-status');try{await navigator.clipboard.writeText('2211036006');output.textContent='Número copiado.';}catch(e){output.textContent='Número: 221 103 6006';}});}

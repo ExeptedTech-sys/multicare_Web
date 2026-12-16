@@ -1,30 +1,24 @@
 'use strict';
-// Measurement is opt-in. Never send quote contents, URL destinations, contact or medical data.
-window.dataLayer = window.dataLayer || [];
-function gtag(){window.dataLayer.push(arguments);}
-gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
-const key='multicare_measurement_v1';
-let permission=null, loaded=false;
-try{permission=localStorage.getItem(key);}catch(e){}
+// Contact actions contain no form fields, phone numbers or URLs.
+const measurement=window.MultiCareMeasurement;
 const panel=document.getElementById('privacy-panel');
-function loadTag(){
- if(loaded)return; loaded=true;
- gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
- window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
- const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtm.js?id=GTM-T6GZWZZ9';document.head.appendChild(script);
+const status=document.getElementById('measurement-status');
+const allow=document.getElementById('allow-measure');
+const deny=document.getElementById('deny-measure');
+function showState(){
+ if(!measurement||!status)return;
+ const messages={idle:measurement.permission==='no'?'Medición desactivada.':'Medición opcional: todavía no autorizada.',loading:'Conectando con Google Tag Manager…',loaded:'Contenedor GTM cargado. La recepción de conversiones se comprueba en Tag Assistant.',error:'Google Tag Manager no pudo cargarse. Comprueba la conexión o el bloqueador de anuncios y vuelve a pulsar Permitir medición.'};
+ status.textContent=messages[measurement.state]||'';
+ if(measurement.state==='error'&&measurement.permission==='yes'&&panel)panel.hidden=false;
 }
-function setPermission(value){
- permission=value;try{localStorage.setItem(key,value);}catch(e){}
- panel.hidden=true;
- if(value==='yes'){loadTag();}else if(loaded){gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});location.reload();}
+if(measurement&&panel){
+ panel.hidden=measurement.permission!==null;
+ allow?.addEventListener('click',()=>{measurement.set('yes');panel.hidden=measurement.state!=='error';showState();});
+ deny?.addEventListener('click',()=>{measurement.set('no');panel.hidden=true;showState();});
+ document.querySelectorAll('[data-privacy]').forEach(b=>b.addEventListener('click',()=>{panel.hidden=false;showState();panel.scrollIntoView({block:'nearest'});deny?.focus();}));
+ window.addEventListener('multicare:measurement',showState);showState();
 }
-if(permission==='yes')loadTag();
-// Non-blocking preference panel: no interstitial over the urgent calling controls.
-if(permission===null)panel.hidden=false;
-document.getElementById('allow-measure').addEventListener('click',()=>setPermission('yes'));
-document.getElementById('deny-measure').addEventListener('click',()=>setPermission('no'));
-document.querySelectorAll('[data-privacy]').forEach(b=>b.addEventListener('click',()=>{panel.hidden=false;panel.scrollIntoView({block:'nearest'});document.getElementById('deny-measure').focus();}));
-function record(action){if(permission==='yes'&&['call','whatsapp','quote','quote_open'].includes(action)){window.dataLayer.push({event:'multicare_contact_action',contact_action:action});}}
+function record(action){if(measurement?.permission==='yes'&&['call','whatsapp','quote','quote_open'].includes(action)){window.dataLayer.push({event:'multicare_contact_action',contact_action:action});}}
 document.addEventListener('click',e=>{const target=e.target.closest('[data-action]');if(target)record(target.dataset.action);});
 const form=document.getElementById('quote-form');
 if(form)form.addEventListener('submit',e=>{
